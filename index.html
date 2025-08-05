@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Room Booking</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      max-width: 800px;
+      margin: auto;
+    }
+
+    h2, h3 {
+      color: #0b3d91;
+    }
+
+    label {
+      font-weight: bold;
+      display: block;
+      margin-top: 12px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 8px;
+      margin-top: 4px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+
+    button {
+      margin-top: 15px;
+      background-color: #0b3d91;
+      color: white;
+      border: none;
+      padding: 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      width: 100%;
+      font-size: 16px;
+    }
+
+    button:hover {
+      background-color: #0d57be;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    th {
+      background-color: #0b3d91;
+      color: white;
+    }
+
+    @media (max-width: 600px) {
+      input, select, textarea, button {
+        font-size: 14px;
+      }
+
+      th, td {
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h2>Room Booking Form</h2>
+
+  <form id="bookingForm">
+    <label>Date</label>
+    <input type="date" name="date" required>
+
+    <label>Time Slot</label>
+    <select name="slot">
+      <option>08:00–10:00</option>
+      <option>10:00–12:00</option>
+      <option>13:00–15:00</option>
+      <option>15:00–17:00</option>
+    </select>
+
+    <label>Room</label>
+    <select name="room">
+      <option>Room 1</option>
+      <option>Room 2</option>
+      <option>Room 3</option>
+    </select>
+
+    <label>Booked By</label>
+    <input type="text" name="bookedBy" required>
+
+    <label>Email</label>
+    <input type="email" name="email" required>
+
+    <label>Department</label>
+    <input type="text" name="department">
+
+    <label>Purpose</label>
+    <textarea name="purpose"></textarea>
+
+    <button type="submit">Submit</button>
+  </form>
+
+  <h3>Booking List</h3>
+  <div id="bookingList">Loading...</div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbyqb6uLc1JBk3mBAicdyFaB5rBuiI8tf5GRkOdQzpt-9FcQHLBEeljmntKiP6NYGm9H/exec" // ← Ganti URL ini
+
+    document.getElementById('bookingForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const form = e.target;
+      const data = {
+        date: form.date.value,
+        slot: form.slot.value,
+        room: form.room.value,
+        bookedBy: form.bookedBy.value,
+        email: form.email.value,
+        department: form.department.value,
+        purpose: form.purpose.value
+      };
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          body: JSON.stringify(data),
+          headers: { "Content-Type": "application/json" }
+        });
+
+        const result = await res.json();
+        if (result.success) {
+          alert("Booking submitted!");
+          form.reset();
+          loadBookings();
+        } else {
+          throw new Error(result.error);
+        }
+      } catch (err) {
+        alert("Error: " + err.message);
+      }
+    });
+
+    async function loadBookings() {
+      try {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+
+        const container = document.getElementById("bookingList");
+        if (!data.length) {
+          container.innerHTML = "<p>No bookings yet.</p>";
+          return;
+        }
+
+        let html = "<table><tr><th>Date</th><th>Time Slot</th><th>Room</th><th>Booked By</th><th>Department</th><th>Purpose</th><th>Status</th></tr>";
+        data.forEach(row => {
+          const dateStr = new Date(row.date).toLocaleDateString();
+          const statusColor = row.status === "Approved" ? "green" :
+                              row.status === "Rejected" ? "red" : "orange";
+
+          html += `<tr>
+            <td>${dateStr}</td>
+            <td>${row.timeSlot}</td>
+            <td>${row.room}</td>
+            <td>${row.bookedBy}</td>
+            <td>${row.department}</td>
+            <td>${row.purpose}</td>
+            <td><span style="color:${statusColor}; font-weight:bold;">${row.status}</span></td>
+          </tr>`;
+        });
+        html += "</table>";
+        container.innerHTML = html;
+      } catch (err) {
+        document.getElementById("bookingList").innerHTML = "Failed to load data.";
+      }
+    }
+
+    window.onload = loadBookings;
+  </script>
+</body>
+</html>
